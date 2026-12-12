@@ -96,7 +96,7 @@ emit("```", "",
 
 # 2. The race: move the pawn and the defending king.
 emit("### 2. The race: pawn rank vs defending king", "",
-     "White king on h1 (out of play), Black to move. Rows: pawn square. Columns: black king on "
+     "White king on h1 (far away, though with the pawn on d2 or d3 it can still get back to help), Black to move. Rows: pawn square. Columns: black king on "
      "rank 1..8 of the a-file, then of the g-file. Each cell is activation and tablebase result. "
      "If the neuron only tracked the king's rank, the columns where it switches on would not "
      "depend on the pawn. They do, and they follow the tablebase.", "")

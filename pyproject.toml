@@ -9,3 +9,13 @@ dependencies = [
 
 [tool.uv]
 package = false
+
+[dependency-groups]
+# Step 2+: run the network in PyTorch to read its activations.
+interp = [
+    "numpy>=2",
+    "onnx>=1.17",
+    "onnx2torch>=1.5",
+    "torch>=2.5",
+]
+

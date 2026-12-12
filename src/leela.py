@@ -12,12 +12,19 @@ output: WL = win minus loss, D = draw probability).
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-LC0 = "lc0"
+LC0 = os.environ.get("LC0", "lc0")
+# Metal is the fast backend on Apple Silicon. Elsewhere we use the CPU backend
+# (BLAS). Override with e.g. LC0_BACKEND=cuda.
+DEFAULT_BACKEND = os.environ.get(
+    "LC0_BACKEND", "metal" if sys.platform == "darwin" else "blas"
+)
 
 # One line per legal move, e.g.
 #   info string e2e4  (322 ) N:  0 (+ 0) (P: 13.97%) ...
@@ -47,7 +54,7 @@ class LeelaEval:
 
 
 class Leela:
-    def __init__(self, weights: Path | str, backend: str = "metal"):
+    def __init__(self, weights: Path | str, backend: str = DEFAULT_BACKEND):
         self.proc = subprocess.Popen(
             [LC0, f"--weights={weights}", f"--backend={backend}"],
             stdin=subprocess.PIPE,

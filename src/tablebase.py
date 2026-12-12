@@ -64,6 +64,15 @@ class Tablebase:
         """Raw Syzygy WDL value (-2..2) for the side to move."""
         return self.tb.probe_wdl(board)
 
+    def dtz(self, board: chess.Board) -> int:
+        """Plies to the next capture or pawn move (or mate) with best play.
+
+        Positive when the side to move wins, negative when it loses, 0 for a
+        draw. Can be one ply too high in some tables (it's stored rounded),
+        except where that would change the 50-move-rule verdict.
+        """
+        return self.tb.probe_dtz(board)
+
     def result(self, board: chess.Board) -> Result:
         return result_from_wdl(self.wdl(board))
 

@@ -81,6 +81,12 @@ class Leela:
         self._read_until("readyok")
 
     def evaluate(self, fen: str) -> LeelaEval:
+        # Start from a clean slate every time. lc0 keeps its search tree (and
+        # a cache of network outputs) between commands, and it treats two
+        # positions with the same pieces but a different halfmove clock as
+        # the same node: it would hand back the *old* evaluation, and
+        # sometimes never stop searching. ucinewgame clears both.
+        self._send("ucinewgame")
         self._send(f"position fen {fen}")
         self._send("go nodes 1")
         policy: dict[str, float] = {}

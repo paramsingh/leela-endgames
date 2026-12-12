@@ -7,9 +7,10 @@ For any position with 5 or fewer pieces, the [Syzygy tablebases](https://syzygy-
 ## Plan
 
 1. **Find the gaps.** Sample endgame positions, ask Leela's network for its evaluation (no search), compare with the tablebase, and group the errors by endgame type.
-2. **Probe.** For one concept where Leela struggles (e.g. "can the king catch the pawn?"), train linear probes on the network's activations to see whether and where it computes that concept.
-3. **Find the mechanism.** Use activation patching to find which layers and attention heads carry the concept.
-4. **Optional:** train sparse autoencoders on endgame activations.
+2. **Read neurons.** In endgames where Leela struggles, treat each MLP neuron as a function of the position (one value per square): collect its top-activating positions, guess the pattern, test the guess with hand-edited positions checked against the tablebase (move the king one square, move an unrelated piece), check weak activations and pattern matches where it stays silent, and see what its output pushes the value head toward. This also tests Cammarata's claim in "Neural Networks Are Already Clean" (Goodfire, Oct 2026) that most neurons have one main job, so SAEs may not be needed first.
+3. **Probe.** For one concept where Leela struggles (e.g. "can the king catch the pawn?"), train linear probes on the network's activations to see whether and where it computes that concept.
+4. **Find the mechanism.** Use activation patching to find which layers and attention heads carry the concept.
+5. **Optional:** train sparse autoencoders on endgame activations. This lets us compare SAE features with what neuron reading found.
 
 ## How this repo is built
 
@@ -28,4 +29,5 @@ uv sync
 
 - Jenner et al. (2024), [Evidence of Learned Look-Ahead in a Chess-Playing Neural Network](https://arxiv.org/abs/2406.00877)
 - McGrath et al. (2022), [Acquisition of Chess Knowledge in AlphaZero](https://www.pnas.org/doi/10.1073/pnas.2206625119)
+- Cammarata (2026), [Neural Networks Are Already Clean](https://already-clean.goodfire.com/)
 - Karvonen (2024), [Emergent World Models and Latent Variable Estimation in Chess-Playing Language Models](https://arxiv.org/abs/2403.15498)

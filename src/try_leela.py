@@ -5,6 +5,8 @@
 
 import sys
 
+import chess
+
 from leela import Leela
 
 POSITIONS = {
@@ -17,13 +19,15 @@ POSITIONS = {
     # being a bishop and a pawn up.
     "KBPK, wrong bishop": "k7/8/8/8/8/8/P7/K1B5 w - - 0 1",
     # Queen vs rook: winning for the queen, but it takes technique.
-    "KQKR": "8/8/8/3k4/8/8/2r5/4K2Q w - - 0 1",
+    "KQKR": "8/8/3k4/8/8/8/2r5/4K2Q w - - 0 1",
 }
 
 weights = sys.argv[1] if len(sys.argv) > 1 else "/opt/homebrew/opt/lc0/libexec/42850.pb.gz"
 
 with Leela(weights) as leela:
     for name, fen in POSITIONS.items():
+        # lc0 will happily evaluate an illegal position, so check first.
+        assert chess.Board(fen).is_valid(), f"illegal position: {name}"
         ev = leela.evaluate(fen)
         top = sorted(ev.policy.items(), key=lambda kv: -kv[1])[:3]
         print(f"{name:20s} W {ev.win:.2f}  D {ev.draw:.2f}  L {ev.loss:.2f}   "

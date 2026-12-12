@@ -54,7 +54,9 @@ class LeelaEval:
 
 
 class Leela:
-    def __init__(self, weights: Path | str, backend: str = DEFAULT_BACKEND):
+    def __init__(
+        self, weights: Path | str, backend: str = DEFAULT_BACKEND, history_fill: str = "fen_only"
+    ):
         self.proc = subprocess.Popen(
             [LC0, f"--weights={weights}", f"--backend={backend}"],
             stdin=subprocess.PIPE,
@@ -70,6 +72,10 @@ class Leela:
         # lc0 flattens the policy with a temperature of ~1.36 by default to
         # help search explore. We want the network's actual output.
         self._send("setoption name PolicyTemperature value 1.0")
+        # The network sees the last 8 positions. A FEN has no history, so by
+        # default ("fen_only") lc0 fills the gaps with copies of the current
+        # position; "no" leaves those input planes empty.
+        self._send(f"setoption name HistoryFill value {history_fill}")
         # We never set SyzygyPath, so lc0 can't peek at the tablebases.
         self._send("isready")
         self._read_until("readyok")

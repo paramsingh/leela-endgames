@@ -36,7 +36,7 @@ from neurons_kpvk import correlations
 
 ROOT = Path(__file__).resolve().parent.parent
 REPORT = ROOT / "reports" / "ablation_kpvk.md"
-OUT = ROOT / "results" / "ablation_kpvk.npz"
+OUT = ROOT / "results" / "ablation_kpvk"
 
 LAYER, NEURON = 4, 859
 N_CONTROLS = 10
@@ -96,44 +96,53 @@ def main() -> None:
     active = data["peak"][:, LAYER, NEURON].astype(np.float32) > 2.0
     net = LeelaNet()
 
-    if OUT.exists():
-        saved = dict(np.load(OUT, allow_pickle=True))
-    else:
-        saved = {}
-        means = token_means(net, boards)
-        saved["means"] = means
+    # Each stage is saved to results/ablation_kpvk/ as it finishes, so an
+    # interrupted run picks up where it stopped.
+    OUT.mkdir(parents=True, exist_ok=True)
 
-        # Later layers: the neuron in each that tracks "draw" best (Black to move).
-        corr = correlations(data["peak"][btm], (truth[btm] == 0).astype(np.float32))
-        track = [(layer, int(np.abs(corr[layer]).argmax())) for layer in range(LAYER + 1, N_LAYERS)]
-        saved["track"] = np.array(track)
+    def stage(name, compute):
+        path = OUT / f"{name}.npz"
+        if not path.exists():
+            print(name, flush=True)
+            np.savez_compressed(path, **compute())
+        return dict(np.load(path))
 
-        print("baseline")
-        saved["base"], saved["base_tracked"] = run(net, boards, track=track)
-        print("zero-ablation")
-        saved["zero"], saved["zero_tracked"] = run(net, boards, {(LAYER, NEURON): 0.0}, track)
-        print("mean-ablation")
-        saved["mean"], _ = run(net, boards, {(LAYER, NEURON): means[:, NEURON]})
+    saved: dict = {}
+    saved["means"] = stage("means", lambda: {"means": token_means(net, boards)})["means"]
+    means = saved["means"]
 
-        # Controls: random layer-4 neurons whose activity on these positions is
-        # within a factor of 2 of L4N859's, on a fixed subset of positions.
-        level = data["peak"][:, LAYER].astype(np.float32).mean(axis=0)
-        pool = [n for n in range(D_MLP)
-                if n != NEURON and 0.5 * level[NEURON] <= level[n] <= 2 * level[NEURON]]
-        rng = np.random.default_rng(0)
-        controls = sorted(rng.choice(pool, N_CONTROLS, replace=False).tolist())
-        subset = np.sort(rng.choice(len(boards), CONTROL_POSITIONS, replace=False))
-        saved["controls"], saved["subset"] = np.array(controls), subset
-        sub = [boards[i] for i in subset]
-        for kind in ("zero", "mean"):
-            res = []
-            for n in [NEURON] + controls:
-                print(f"control {kind} N{n}")
-                value = 0.0 if kind == "zero" else means[:, n]
-                res.append(run(net, sub, {(LAYER, n): value})[0])
-            saved[f"ctrl_{kind}"] = np.stack(res)  # row 0 is L4N859 on the same subset
-        OUT.parent.mkdir(exist_ok=True)
-        np.savez_compressed(OUT, **saved)
+    # Later layers: the neuron in each that tracks "draw" best (Black to move).
+    corr = correlations(data["peak"][btm], (truth[btm] == 0).astype(np.float32))
+    track = [(layer, int(np.abs(corr[layer]).argmax())) for layer in range(LAYER + 1, N_LAYERS)]
+    saved["track"] = np.array(track)
+
+    def with_track(ablate):
+        w, t = run(net, boards, ablate, track)
+        return {"wdl": w, "tracked": t}
+
+    b = stage("base", lambda: with_track(None))
+    saved["base"], saved["base_tracked"] = b["wdl"], b["tracked"]
+    z = stage("zero", lambda: with_track({(LAYER, NEURON): 0.0}))
+    saved["zero"], saved["zero_tracked"] = z["wdl"], z["tracked"]
+    saved["mean"] = stage("mean", lambda: {"wdl": run(net, boards, {(LAYER, NEURON): means[:, NEURON]})[0]})["wdl"]
+
+    # Controls: random layer-4 neurons whose activity on these positions is
+    # within a factor of 2 of L4N859's, on a fixed subset of positions.
+    level = data["peak"][:, LAYER].astype(np.float32).mean(axis=0)
+    pool = [n for n in range(D_MLP)
+            if n != NEURON and 0.5 * level[NEURON] <= level[n] <= 2 * level[NEURON]]
+    rng = np.random.default_rng(0)
+    controls = sorted(rng.choice(pool, N_CONTROLS, replace=False).tolist())
+    subset = np.sort(rng.choice(len(boards), CONTROL_POSITIONS, replace=False))
+    saved["controls"], saved["subset"] = np.array(controls), subset
+    sub = [boards[i] for i in subset]
+    for kind in ("zero", "mean"):
+        res = []
+        for n in [NEURON] + controls:  # row 0 is L4N859 on the same subset
+            value = 0.0 if kind == "zero" else means[:, n]
+            res.append(stage(f"ctrl_{kind}_{n}",
+                             lambda v=value, n=n: {"wdl": run(net, sub, {(LAYER, n): v})[0]})["wdl"])
+        saved[f"ctrl_{kind}"] = np.stack(res)
 
     base = summarise(saved["base"], truth)
     lines = [

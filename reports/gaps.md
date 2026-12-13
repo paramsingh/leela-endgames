@@ -360,3 +360,26 @@ Examples:
 - [`2K5/8/2B5/8/5k2/4n3/5B2/8 b - - 0 1`](https://lichess.org/analysis/standard/2K5/8/2B5/8/5k2/4n3/5B2/8_b_-_-_0_1) Black to move, a blessed loss. Leela: W 0.00 / D 1.00 / L 0.00.
 - [`1K6/7B/8/B7/8/1n6/8/6k1 w - - 0 1`](https://lichess.org/analysis/standard/1K6/7B/8/B7/8/1n6/8/6k1_w_-_-_0_1) White to move, a cursed win. Leela: W 0.82 / D 0.18 / L 0.00.
 - [`1K6/8/kn6/8/8/7B/3B4/8 b - - 0 1`](https://lichess.org/analysis/standard/1K6/8/kn6/8/8/7B/3B4/8_b_-_-_0_1) Black to move, a blessed loss. Leela: W 0.00 / D 0.84 / L 0.16.
+
+## Does a little search fix the mistakes?
+
+Every position above where the raw network was wrong, re-run with lc0 searching 100 nodes, and 1,000 nodes for whatever 100 didn't fix (exactly that many: smart pruning off). "Fixed" = the search value's most likely outcome is the true one, or the move lc0 would play keeps the result. We don't re-check whether a position fixed at 100 nodes stays fixed at 1,000. Idea from PR #6.
+
+| mistake | n | fixed by 100 nodes | fixed by 1,000 | still wrong at 1,000 |
+|---|--:|--:|--:|--:|
+| value: wrong outcome | 369 | 331 (90%) | 25 | **13** |
+| value: confidently wrong (< 20% on the truth) | 94 | 81 (86%) | 8 | **5** |
+| policy: top move changes the result | 55 | 47 (85%) | 5 | **3** |
+
+14 positions are still wrong after 1,000 nodes: KNNvKQ 3, KRBvKQ 3, KRNvKQ 3, KQPvKQ 2, KBBvKQ 1, KPPvKB 1, KRPvKQ 1.
+
+Examples (truth, then the 1,000-node search's W/D/L and move):
+
+- [`8/1k6/8/1q6/1B4B1/8/5K2/8 w - - 0 1`](https://lichess.org/analysis/standard/8/1k6/8/1q6/1B4B1/8/5K2/8_w_-_-_0_1) KBBvKQ, White to move, a **loss**. Search: W 0.00 / D 0.73 / L 0.27, plays Bf3+.
+- [`5k2/q7/8/8/8/8/2N3N1/5K2 b - - 0 1`](https://lichess.org/analysis/standard/5k2/q7/8/8/8/8/2N3N1/5K2_b_-_-_0_1) KNNvKQ, Black to move, a **win**. Search: W 0.23 / D 0.77 / L 0.00, plays Ke7.
+- [`8/5k2/1N3q2/8/8/K7/2N5/8 w - - 0 1`](https://lichess.org/analysis/standard/8/5k2/1N3q2/8/8/K7/2N5/8_w_-_-_0_1) KNNvKQ, White to move, a **loss**. Search: W 0.00 / D 0.78 / L 0.22, plays Na4.
+- [`8/7N/3K4/7N/6q1/8/6k1/8 w - - 0 1`](https://lichess.org/analysis/standard/8/7N/3K4/7N/6q1/8/6k1/8_w_-_-_0_1) KNNvKQ, White to move, a **draw**. Search: W 0.00 / D 0.78 / L 0.22, plays N7f6.
+- [`8/3K4/1b6/8/1k4P1/8/4P3/8 w - - 0 1`](https://lichess.org/analysis/standard/8/3K4/1b6/8/1k4P1/8/4P3/8_w_-_-_0_1) KPPvKB, White to move, a **win**. Search: W 0.27 / D 0.73 / L 0.00, plays g5.
+- [`8/Q7/8/1q6/4P3/8/1k1K4/8 b - - 0 1`](https://lichess.org/analysis/standard/8/Q7/8/1q6/4P3/8/1k1K4/8_b_-_-_0_1) KQPvKQ, Black to move, a **loss**. Search: W 0.00 / D 0.64 / L 0.36, plays Qb4+.
+- [`q7/8/8/8/5PQ1/1K6/8/7k w - - 0 1`](https://lichess.org/analysis/standard/q7/8/8/8/5PQ1/1K6/8/7k_w_-_-_0_1) KQPvKQ, White to move, a **win**. Search: W 0.32 / D 0.68 / L 0.00, plays f5.
+- [`8/B7/3q4/8/8/5k2/1K6/7R w - - 0 1`](https://lichess.org/analysis/standard/8/B7/3q4/8/8/5k2/1K6/7R_w_-_-_0_1) KRBvKQ, White to move, a **loss**. Search: W 0.00 / D 0.55 / L 0.45, plays Ra1.

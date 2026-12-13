@@ -110,9 +110,12 @@ class LeelaNet:
         return torch.from_numpy(np.stack([encode(b) for b in boards])).to(self.device)
 
     @torch.no_grad()
-    def wdl(self, boards: list[chess.Board]) -> np.ndarray:
+    def wdl(
+        self, boards: list[chess.Board], ablate: dict[tuple[int, int], np.ndarray | float] | None = None
+    ) -> np.ndarray:
         """(n, 3) win/draw/loss probabilities for the side to move."""
-        out = self.model(self.inputs(boards))
+        with self._ablate(ablate or {}, len(boards)):
+            out = self.model(self.inputs(boards))
         return _named_output(out, "wdl").float().cpu().numpy()
 
     @contextlib.contextmanager
@@ -131,22 +134,58 @@ class LeelaNet:
             for h in hooks:
                 h.remove()
 
+    @contextlib.contextmanager
+    def _ablate(self, ablations: dict[tuple[int, int], np.ndarray | float], n: int):
+        """Overwrite MLP neurons during the forward pass.
+
+        ablations maps (layer, neuron) to the value to write: a number (e.g.
+        0.0 for zero-ablation) or an array of 64 values, one per token (e.g.
+        the neuron's mean activation on each square, for mean-ablation).
+        """
+        modules = dict(self.model.named_modules())
+        by_layer: dict[int, list[tuple[int, torch.Tensor]]] = {}
+        for (layer, neuron), value in ablations.items():
+            v = torch.as_tensor(np.broadcast_to(np.asarray(value, dtype=np.float32), (64,)).copy(),
+                                device=self.device)
+            by_layer.setdefault(layer, []).append((neuron, v))
+
+        def make_hook(edits):
+            def hook(_m, _i, out):
+                view = out.reshape(n, 64, D_MLP).clone()
+                for neuron, v in edits:
+                    view[:, :, neuron] = v.to(view.dtype)
+                return view.reshape(out.shape)
+            return hook
+
+        hooks = [modules[f"encoder{layer}/ffn/dense1/mish"].register_forward_hook(make_hook(edits))
+                 for layer, edits in by_layer.items()]
+        try:
+            yield
+        finally:
+            for h in hooks:
+                h.remove()
+
     @torch.no_grad()
     def mlp_activations(
-        self, boards: list[chess.Board], layers: list[int] | None = None
+        self,
+        boards: list[chess.Board],
+        layers: list[int] | None = None,
+        ablate: dict[tuple[int, int], np.ndarray | float] | None = None,
     ) -> tuple[np.ndarray, np.ndarray]:
         """MLP hidden units after Mish, and the value output.
 
         Returns (acts, wdl): acts has shape (n, len(layers), 64, 1024), indexed
-        by token (see `token_square`); wdl has shape (n, 3).
+        by token (see `token_square`); wdl has shape (n, 3). With `ablate`
+        (see `_ablate`), those neurons are overwritten first, so later layers
+        and the output see the edited values.
         """
         layers = list(range(N_LAYERS)) if layers is None else layers
         names = [f"encoder{layer}/ffn/dense1/mish" for layer in layers]
-        with self._capture(names) as store:
-            out = self.model(self.inputs(boards))
         n = len(boards)
-        acts = np.stack([store[name].reshape(n, 64, D_MLP).float().cpu().numpy() for name in names],
-                        axis=1)
+        with self._ablate(ablate or {}, n), self._capture(names) as store:
+            out = self.model(self.inputs(boards))
+        acts = (np.stack([store[name].reshape(n, 64, D_MLP).float().cpu().numpy() for name in names],
+                         axis=1) if names else np.zeros((n, 0, 64, D_MLP), dtype=np.float32))
         return acts, _named_output(out, "wdl").float().cpu().numpy()
 
 

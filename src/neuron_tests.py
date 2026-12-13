@@ -10,7 +10,8 @@ tablebase. Writes reports/neuron_tests_kpvk.md.
 Guesses tested:
 
   L4N859  "Can the defending king catch the pawn?" (the rule of the square).
-          Fires on the square in front of the pawn, more strongly the more
+          Fires on a square the pawn attacks (diagonally in front of it,
+          usually on the defending king's side), more strongly the more
           comfortably the lone king wins the race. First guess: it ignores
           the attacking king. Test 5 says not entirely: an escorting king
           lowers it, though less sharply than it changes the true result.
@@ -91,8 +92,37 @@ for rank in range(7, -1, -1):
         cells.append(f"{piece.symbol() if piece else '.'}{by_square[sq]:5.1f}")
     emit(f"{rank + 1} " + " ".join(cells))
 emit("```", "",
-     f"It fires on **d5, the square in front of the pawn** ({by_square[chess.D5]:.1f}). "
-     "Almost every other square sits near its floor of about -0.3.", "")
+     f"It fires on **the two squares the pawn attacks**, c5 ({by_square[chess.C5]:.1f}) and e5 "
+     f"({by_square[chess.E5]:.1f}), most on c5, the side the black king is on. The square straight "
+     f"in front of the pawn, d5, is only {by_square[chess.D5]:.1f}, and almost every other square "
+     "sits near its floor of about -0.3.", "")
+
+# Across the sample: where is the peak, relative to the pawn?
+d = dict(np.load(CACHE))
+offsets: dict[str, int] = {}
+king_side = far_side = 0
+for i, fen in enumerate(d["fens"]):
+    b = chess.Board(str(fen))
+    if b.turn == chess.WHITE or d["peak"][i, L, N] < 2.0:
+        continue
+    sq = token_square(int(d["where"][i, L, N]), False)
+    (p,) = b.pieces(chess.PAWN, chess.WHITE)
+    dr = chess.square_rank(sq) - chess.square_rank(p)
+    df = chess.square_file(sq) - chess.square_file(p)
+    key = "diagonally in front" if dr == 1 and abs(df) == 1 else "elsewhere"
+    offsets[key] = offsets.get(key, 0) + 1
+    kf = chess.square_file(b.king(chess.BLACK)) - chess.square_file(p)
+    if key != "elsewhere" and kf != 0:
+        if (df > 0) == (kf > 0):
+            king_side += 1
+        else:
+            far_side += 1
+total = sum(offsets.values())
+emit(f"Across the {total} sampled Black-to-move positions where it's active (peak > 2.0), the peak is "
+     f"on a square diagonally in front of the pawn in {offsets.get('diagonally in front', 0)} "
+     f"({offsets.get('diagonally in front', 0) / total:.0%}). When the black king is off the pawn's "
+     f"file, that's the square on the king's side {king_side} times and the far side {far_side} "
+     "times.", "")
 
 # 2. The race: move the pawn and the defending king.
 emit("### 2. The race: pawn rank vs defending king", "",

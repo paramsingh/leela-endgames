@@ -19,7 +19,9 @@ Activation on every square for `8/8/k7/8/3P4/8/8/7K b - - 0 1` (Black to move, a
 1 .  1.9 .  1.9 .  1.3 . -0.1 .  0.2 . -0.1 . -0.2 K -0.2
 ```
 
-It fires on **d5, the square in front of the pawn** (0.1). Almost every other square sits near its floor of about -0.3.
+It fires on **the two squares the pawn attacks**, c5 (4.4) and e5 (2.5), most on c5, the side the black king is on. The square straight in front of the pawn, d5, is only 0.1, and almost every other square sits near its floor of about -0.3.
+
+Across the 1088 sampled Black-to-move positions where it's active (peak > 2.0), the peak is on a square diagonally in front of the pawn in 1068 (98%). When the black king is off the pawn's file, that's the square on the king's side 871 times and the far side 88 times.
 
 ### 2. The race: pawn rank vs defending king
 

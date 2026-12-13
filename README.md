@@ -18,11 +18,32 @@ Each piece of work lands as a small pull request. Each PR description explains t
 
 ## Setup
 
-Requires macOS or Linux, [uv](https://docs.astral.sh/uv/), and [lc0](https://github.com/LeelaChessZero/lc0) (`brew install lc0`).
+Requires macOS or Linux, [uv](https://docs.astral.sh/uv/), and [lc0](https://github.com/LeelaChessZero/lc0) 0.30 or newer (`brew install lc0`).
 
 ```bash
 uv sync
-./scripts/download.sh   # Leela network + Syzygy 3-4-5 tablebases (~1 GB) into data/
+./scripts/download.sh   # Leela network (pinned, checksummed) + Syzygy 3-4-5 tablebases (~1 GB) into data/
+```
+
+On Linux there's no lc0 package, so build it with the CPU (BLAS) backend:
+
+```bash
+sudo apt-get install -y libopenblas-dev libeigen3-dev ninja-build && pip install meson
+git clone --depth 1 --branch v0.32.1 --recurse-submodules https://github.com/LeelaChessZero/lc0
+cd lc0 && ./build.sh release -Dblas=true -Dopenblas=true -Dgtest=false
+# then put build/release/lc0 on your PATH (or point the LC0 env var at it)
+```
+
+If meson can't find Eigen and tries to download it, change `cc.has_header('Eigen/Core')` in
+`meson.build` to `cc.has_header('Eigen/Core', dependencies: eigen_dep)`. The code picks the
+`metal` backend on macOS and `blas` elsewhere; set `LC0_BACKEND` to override.
+
+## Step 1: find the gaps
+
+```bash
+uv run src/find_gaps.py     # ~45k positions; about 35 min on 4 CPU cores
+uv run src/report.py        # writes reports/gaps.md
+uv run src/rule50_sweep.py  # does the network read the 50-move counter?
 ```
 
 ## Prior work

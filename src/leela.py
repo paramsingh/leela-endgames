@@ -12,12 +12,19 @@ output: WL = win minus loss, D = draw probability).
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-LC0 = "lc0"
+LC0 = os.environ.get("LC0", "lc0")
+# Metal is the fast backend on Apple Silicon. Elsewhere we use the CPU backend
+# (BLAS). Override with e.g. LC0_BACKEND=cuda.
+DEFAULT_BACKEND = os.environ.get(
+    "LC0_BACKEND", "metal" if sys.platform == "darwin" else "blas"
+)
 
 # One line per legal move, e.g.
 #   info string e2e4  (322 ) N:  0 (+ 0) (P: 13.97%) ...
@@ -47,7 +54,9 @@ class LeelaEval:
 
 
 class Leela:
-    def __init__(self, weights: Path | str, backend: str = "metal"):
+    def __init__(
+        self, weights: Path | str, backend: str = DEFAULT_BACKEND, history_fill: str = "fen_only"
+    ):
         self.proc = subprocess.Popen(
             [LC0, f"--weights={weights}", f"--backend={backend}"],
             stdin=subprocess.PIPE,
@@ -63,11 +72,21 @@ class Leela:
         # lc0 flattens the policy with a temperature of ~1.36 by default to
         # help search explore. We want the network's actual output.
         self._send("setoption name PolicyTemperature value 1.0")
+        # The network sees the last 8 positions. A FEN has no history, so by
+        # default ("fen_only") lc0 fills the gaps with copies of the current
+        # position; "no" leaves those input planes empty.
+        self._send(f"setoption name HistoryFill value {history_fill}")
         # We never set SyzygyPath, so lc0 can't peek at the tablebases.
         self._send("isready")
         self._read_until("readyok")
 
     def evaluate(self, fen: str) -> LeelaEval:
+        # Start from a clean slate every time. lc0 keeps its search tree (and
+        # a cache of network outputs) between commands, and it treats two
+        # positions with the same pieces but a different halfmove clock as
+        # the same node: it would hand back the *old* evaluation, and
+        # sometimes never stop searching. ucinewgame clears both.
+        self._send("ucinewgame")
         self._send(f"position fen {fen}")
         self._send("go nodes 1")
         policy: dict[str, float] = {}

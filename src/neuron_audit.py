@@ -80,7 +80,7 @@ def random_game_positions(n: int, seed: int) -> list[chess.Board]:
             if not moves:
                 break
             b.push(rng.choice(moves))
-        if not b.is_game_over():
+        if not b.is_game_over() and not b.has_legal_en_passant():  # encode() can't do e.p.
             out.append(chess.Board(b.fen()))  # drop the move stack: we feed one position
     return out
 

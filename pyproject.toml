@@ -16,6 +16,7 @@ interp = [
     "numpy>=2",
     "onnx>=1.17",
     "onnx2torch>=1.5",
+    "scikit-learn>=1.10.0",
     "torch>=2.5",
 ]
 

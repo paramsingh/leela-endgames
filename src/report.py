@@ -266,6 +266,59 @@ def cursed(rows: list[dict]) -> list[str]:
     return out
 
 
+def search_section() -> list[str]:
+    """Does a little search fix the mistakes? Needs results/search_check.jsonl
+    from search_check.py (idea from PR #6)."""
+    path = ROOT / "results" / "search_check.jsonl"
+    if not path.exists():
+        return []
+    rows = [json.loads(line) for line in path.read_text().splitlines()]
+    out = [
+        "## Does a little search fix the mistakes?",
+        "",
+        "Every position above where the raw network was wrong, re-run with lc0 searching 100 "
+        "nodes, and 1,000 nodes for whatever 100 didn't fix (exactly that many: smart pruning "
+        "off). \"Fixed\" = the search value's most likely outcome is the true one, or the move "
+        "lc0 would play keeps the result. We don't re-check whether a position fixed at 100 "
+        "nodes stays fixed at 1,000. Idea from PR #6.",
+        "",
+        "| mistake | n | fixed by 100 nodes | fixed by 1,000 | still wrong at 1,000 |",
+        "|---|--:|--:|--:|--:|",
+    ]
+
+    def tally(group, key):
+        at100 = sum(bool(r[f"{key}_ok_100"]) for r in group)
+        at1000 = sum(bool(r.get(f"{key}_ok_1000")) for r in group if not r[f"{key}_ok_100"])
+        return at100, at1000, len(group) - at100 - at1000
+
+    groups = [
+        ("value: wrong outcome", [r for r in rows if r["value_error"]], "value"),
+        ("value: confidently wrong (< 20% on the truth)",
+         [r for r in rows if r["value_error"] and r["p_truth"] < 0.2], "value"),
+        ("policy: top move changes the result", [r for r in rows if r["policy_error"]], "move"),
+    ]
+    for name, group, key in groups:
+        if group:
+            a, b, c = tally(group, key)
+            out.append(f"| {name} | {len(group)} | {a} ({a / len(group):.0%}) | {b} | **{c}** |")
+
+    survivors = [r for r in rows
+                 if (r["value_error"] and not r["value_ok_100"] and not r.get("value_ok_1000"))
+                 or (r["policy_error"] and not r["move_ok_100"] and not r.get("move_ok_1000"))]
+    by_m = Counter(r["material"] for r in survivors)
+    out += ["", f"{len(survivors)} positions are still wrong after 1,000 nodes"
+            + (": " + ", ".join(f"{m} {k}" for m, k in by_m.most_common(8)) + "." if survivors else ".")]
+    if survivors:
+        out += ["", "Examples (truth, then the 1,000-node search's W/D/L and move):", ""]
+        for r in survivors[:8]:
+            w = r.get("wdl_1000") or r["wdl_100"]
+            mv = r.get("best_move_1000") or r["best_move_100"]
+            out.append(f"- [`{r['fen']}`]({lichess(r['fen'])}) {r['material']}, {side(r['fen'])} to "
+                       f"move, a **{r['truth']}**. Search: W {w[0]:.2f} / D {w[1]:.2f} / L {w[2]:.2f}, "
+                       f"plays {san(r['fen'], mv)}.")
+    return out
+
+
 def main() -> None:
     rows = load()
     if not rows:
@@ -296,6 +349,8 @@ def main() -> None:
         *policy_examples(sig_stats),
         "",
         *cursed(rows),
+        "",
+        *search_section(),
         "",
     ]
     REPORT.parent.mkdir(exist_ok=True)

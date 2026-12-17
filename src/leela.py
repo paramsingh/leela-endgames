@@ -42,6 +42,7 @@ class LeelaEval:
     draw: float
     loss: float
     policy: dict[str, float]  # UCI move -> probability, sums to ~1
+    best_move: str = ""  # the move lc0 would play (after search, if nodes > 1)
 
     @property
     def expected_score(self) -> float:
@@ -72,6 +73,9 @@ class Leela:
         # lc0 flattens the policy with a temperature of ~1.36 by default to
         # help search explore. We want the network's actual output.
         self._send("setoption name PolicyTemperature value 1.0")
+        # With search (nodes > 1), lc0 normally stops early once the best
+        # move can't change ("smart pruning"). We want exactly `nodes` visits.
+        self._send("setoption name SmartPruningFactor value 0")
         # The network sees the last 8 positions. A FEN has no history, so by
         # default ("fen_only") lc0 fills the gaps with copies of the current
         # position; "no" leaves those input planes empty.
@@ -80,7 +84,12 @@ class Leela:
         self._send("isready")
         self._read_until("readyok")
 
-    def evaluate(self, fen: str) -> LeelaEval:
+    def evaluate(self, fen: str, nodes: int = 1) -> LeelaEval:
+        """nodes=1 is the raw network: one evaluation, no search. With more
+        nodes lc0 searches, and the value it reports is the average over the
+        positions it visited. The policy is always the network's raw prior.
+        (Search option and best_move ported from PR #6.)
+        """
         # Start from a clean slate every time. lc0 keeps its search tree (and
         # a cache of network outputs) between commands, and it treats two
         # positions with the same pieces but a different halfmove clock as
@@ -88,10 +97,12 @@ class Leela:
         # sometimes never stop searching. ucinewgame clears both.
         self._send("ucinewgame")
         self._send(f"position fen {fen}")
-        self._send("go nodes 1")
+        self._send(f"go nodes {nodes}")
         policy: dict[str, float] = {}
         wl = d = None
-        for line in self._read_until("bestmove"):
+        lines = self._read_until("bestmove")
+        best_move = lines[-1].split()[1]
+        for line in lines:
             if m := NODE_LINE.match(line):
                 wl, d = float(m[1]), float(m[2])
             elif m := MOVE_LINE.match(line):
@@ -102,7 +113,7 @@ class Leela:
         # (Clamped at 0 because lc0 rounds D to 3 decimals.)
         win = max(0.0, (1 - d + wl) / 2)
         loss = max(0.0, (1 - d - wl) / 2)
-        return LeelaEval(win=win, draw=d, loss=loss, policy=policy)
+        return LeelaEval(win=win, draw=d, loss=loss, policy=policy, best_move=best_move)
 
     def close(self) -> None:
         self._send("quit")

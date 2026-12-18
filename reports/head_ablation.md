@@ -25,3 +25,12 @@ Mean attention between the two tokens (max of both directions), best head per la
 | pawn-king | H11 0.03 | H13 0.17 | H16 0.15 | H2 0.16 | H7 0.47 | H20 0.18 | H22 0.13 | H18 0.13 | H17 0.08 | H19 0.09 |
 | pawn-promotion | H14 0.12 | H16 0.37 | H13 0.37 | H18 0.27 | H12 0.44 | H3 0.27 | H13 0.38 | H21 0.20 | H6 0.23 | H18 0.22 |
 | rook-king | H20 0.04 | H5 0.20 | H22 0.27 | H2 0.33 | H7 0.26 | H20 0.58 | H22 0.27 | H12 0.14 | H7 0.04 | H6 0.07 |
+
+## Follow-up (4b): log-odds instead of probabilities
+
+Pre-registered in `src/head_ablation_logodds.py` before it ran. KPvK held-out positions; effect = mean |change in log-odds of the true result|; 30 random sets of 5 heads from layers 3-9.
+
+Random sets: mean 0.189, 95th percentile 0.287, max 0.424; share of positions losing > 1 log-odds: mean 1.7%.
+
+- **pawn-king** (L4H7, L4H9, L4H13, L5H20, L3H2): effect 0.128 (0.7× random mean); positions losing > 1 log-odds 0.5%. **fail**.
+- **pawn-promotion** (L4H12, L6H13, L4H3, L5H3, L6H11): effect 0.396 (2.1× random mean); positions losing > 1 log-odds 8.0%. **pass**.

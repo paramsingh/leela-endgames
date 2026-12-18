@@ -89,6 +89,6 @@ Pre-registered in `src/sae_squares.py` before it ran. Same latents and tokens; l
 
 `src/sae_explore.py`, on the 3,000 naming and test positions (143 signatures). For each of the 30 latents: in what share of positions does it fire anywhere, how many squares per position, and is it tied to one material signature?
 
-- Typical latent: fires in 3–20% of positions, on **1–2 squares per position** (median 1.5). The exception is 2066, which fires in 67% of positions on ~5 squares.
-- **Not tied to signatures**: the most common signature accounts for at most 13% of a latent's positions (KRPvKR, the largest group in the pool, comes up most often).
+- Typical latent: fires in 2–35% of positions, on **1–2 squares per position** (median 1.5). The exception is 2066, which fires in 67% of positions on ~5 squares.
+- **Not tied to signatures**: the most common signature accounts for at most 13% of a latent's positions.
 - So the latents are sparse, square-level and spread across endgame types, which is what you'd want from an SAE. They just don't line up with any of the 101 facts in the library: piece type, attack, king adjacency, result, square, file, rank. Candidates the library lacks: piece relations along lines (pins, x-rays, defended pieces), and move-related roles (the from-square or to-square of the policy's preferred move). Those are hypotheses for later, not findings.

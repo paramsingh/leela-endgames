@@ -184,8 +184,10 @@ def best_rule(fires: np.ndarray, F: np.ndarray):
 @torch.no_grad()
 def steered_wdl(net, boards, vec):
     module = dict(net.model.named_modules())[f"encoder{LAYER}/ln2"]
-    add = torch.from_numpy(vec.astype(np.float32))
-    h = module.register_forward_hook(lambda _m, _i, out: out + add.to(out.dtype)) if vec is not None else None
+    h = None
+    if vec is not None:
+        add = torch.from_numpy(vec.astype(np.float32))
+        h = module.register_forward_hook(lambda _m, _i, out: out + add.to(out.dtype))
     try:
         out = []
         for s in range(0, len(boards), 128):

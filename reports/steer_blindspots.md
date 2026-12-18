@@ -32,3 +32,20 @@ Unsteered on E_train: flip 0%, best move 88%.
 | 7 | 65% / 88% | 98% / 86% | 94% / 82% | 59% / 67% | 71% / 87% | 99% / 85% | 95% / 82% | 55% / 68% |
 | 8 | 65% / 88% | 98% / 87% | 91% / 83% | 58% / 70% | 70% / 86% | 98% / 85% | 91% / 82% | 55% / 73% |
 | 9 | 71% / 87% | 99% / 87% | 80% / 83% | 58% / 72% | 74% / 86% | 98% / 84% | 79% / 84% | 55% / 74% |
+
+## Follow-up (1b): does the same push move the policy?
+
+Pre-registered in `src/steer_policy_followup.py` before it ran. Per layer, the smallest alpha that flips ≥ 50% of E_train; measured on E_test against unsteered, with a same-norm random direction as control.
+
+- D1 (decoupling at layer 3: flips ≥ 50%, top move changes < 25%, within 15 points of random): **passes**.
+- D2 (policy response per unit value response at layers 7-9 differs from layer 3 by ≥ 2×): **passes** (L7: ×0.34 [0.29, 0.40]; L8: ×0.32 [0.27, 0.38]; L9: ×0.31 [0.26, 0.36]).
+
+| layer | alpha | flip | value TV | top move changes | KL (policy) | Spearman ρ | random: flip | random: top move changes | random: KL |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| 3 | 2.0 | 87% | 0.51 | 14% | 0.199 | 0.83 | 8% | 3% | 0.011 |
+| 4 | 1.0 | 70% | 0.32 | 8% | 0.071 | 0.89 | 4% | 1% | 0.003 |
+| 5 | 0.5 | 59% | 0.26 | 6% | 0.038 | 0.93 | 5% | 1% | 0.002 |
+| 6 | 0.5 | 62% | 0.28 | 7% | 0.041 | 0.93 | 6% | 2% | 0.003 |
+| 7 | 0.5 | 71% | 0.32 | 5% | 0.044 | 0.91 | 5% | 3% | 0.003 |
+| 8 | 0.5 | 70% | 0.32 | 5% | 0.041 | 0.92 | 3% | 2% | 0.002 |
+| 9 | 0.5 | 74% | 0.35 | 4% | 0.043 | 0.92 | 3% | 2% | 0.002 |

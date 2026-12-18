@@ -44,7 +44,10 @@ Pass bars:
   P3 (drawn -> win): the share of top moves that lose rises by >= 10 points
      over unsteered, interval above 0, beating random.
 
-Prior: P1 70%, P2 50%, P3 30%. The demo: one steered game shown move by
+Prior: P1 70%, P2 50%, P3 30%. Updated after experiment 1b (the policy
+barely follows a value push, least of all at later layers), before running
+this one: P1 70%, P2 15%, P3 10%. Expect the verdict to move and the play
+not to. The demo: one steered game shown move by
 move next to the unsteered game from the same position.
 
     uv run --group interp src/steer_play.py   # writes reports/steer_play.md

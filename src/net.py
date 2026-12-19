@@ -118,6 +118,12 @@ class LeelaNet:
             out = self.model(self.inputs(boards))
         return _named_output(out, "wdl").float().cpu().numpy()
 
+    @torch.no_grad()
+    def policy(self, boards: list[chess.Board]) -> np.ndarray:
+        """(n, 1858) raw policy logits; decode with policy.legal_policy."""
+        out = self.model(self.inputs(boards))
+        return _named_output(out, "policy").float().cpu().numpy()
+
     @contextlib.contextmanager
     def _capture(self, names: list[str]):
         store: dict[str, torch.Tensor] = {}
@@ -195,5 +201,8 @@ def _named_output(out, name: str) -> torch.Tensor:
     outs = out if isinstance(out, (list, tuple)) else [out]
     if name == "wdl":
         (t,) = [o for o in outs if o.shape[-1] == 3]
+        return t
+    if name == "policy":
+        (t,) = [o for o in outs if o.shape[-1] == 1858]
         return t
     raise KeyError(name)

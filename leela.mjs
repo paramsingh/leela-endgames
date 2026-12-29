@@ -54,7 +54,11 @@ export const MOVES = (() => {
 const INDEX = new Map(MOVES.map((m, i) => [m, i]));
 
 export function moveIndex(turn, m) { // m: chess.js verbose move
-  let uci = m.from + m.to + (m.promotion && m.promotion !== "n" ? m.promotion : "");
+  let to = m.to;
+  // lc0 encodes castling as the king moving onto its own rook (e1h1, e1a1)
+  if (m.flags && m.flags.includes("k")) to = "h" + m.to[1];
+  if (m.flags && m.flags.includes("q")) to = "a" + m.to[1];
+  let uci = m.from + to + (m.promotion && m.promotion !== "n" ? m.promotion : "");
   if (turn === "b") uci = sqName(mirror(sqIndex(uci.slice(0, 2)))) + sqName(mirror(sqIndex(uci.slice(2, 4)))) + uci.slice(4);
   return INDEX.get(uci);
 }

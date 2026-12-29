@@ -79,14 +79,15 @@ export class Leela {
 
   // Returns {wdl:[w,d,l] for side to move, moves:[{san, from, to, promotion, p}] sorted by p}
   async evaluate(chess, alpha = 0, random = false) {
-    const io = this.m.io;
+    const ins = this.m.inputs.map((i) => i.name), outs = this.m.outputs.map((o) => o.name);
+    const planesName = ins.find((n) => n !== "steer"), steerName = ins.find((n) => n === "steer");
     const feeds = {
-      [io.input]: new this.ort.Tensor("float32", encode(chess), [1, 112, 8, 8]),
-      [io.steer]: new this.ort.Tensor("float32", this.steerVec(alpha, random), io.steer_shape || [64, 768]),
+      [planesName]: new this.ort.Tensor("float32", encode(chess), [1, 112, 8, 8]),
+      [steerName]: new this.ort.Tensor("float32", this.steerVec(alpha, random), [64, 768]),
     };
     const out = await this.session.run(feeds);
-    const wdl = Array.from(out[io.wdl].data).slice(0, 3);
-    const logits = out[io.policy].data;
+    const wdl = Array.from(out[outs.find((n) => /wdl/.test(n))].data).slice(0, 3);
+    const logits = out[outs.find((n) => /policy/.test(n))].data;
     const turn = chess.turn();
     const legal = chess.moves({ verbose: true });
     const z = legal.map((m) => logits[moveIndex(turn, m)]);

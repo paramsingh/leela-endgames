@@ -38,13 +38,13 @@ async function loadModel() {
   };
   let blobs = [];
   const cache = "caches" in self ? await caches.open(CACHE) : null;
-  const key = `live/model-${manifest.version || total}`;
+  const key = `live/model-${manifest.sha256 || total}`;
   const hit = cache && (await cache.match(key));
   if (hit) {
     blobs = [await hit.blob()];
     bar(total);
   } else {
-    for (const p of manifest.parts) blobs.push(await fetchWithProgress("live/" + p, bar));
+    for (const p of manifest.parts) blobs.push(await fetchWithProgress("live/" + p.file, bar));
     if (cache) {
       try {
         for (const k of await cache.keys()) await cache.delete(k);

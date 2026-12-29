@@ -36,8 +36,8 @@ button:hover { border-color: var(--muted); }
 
 .game { display: grid; grid-template-columns: minmax(0, 480px) minmax(0, 1fr); gap: 22px; align-items: start; }
 @media (max-width: 760px) { .game { grid-template-columns: 1fr; } }
-.board { display: grid; grid-template-columns: repeat(8, 1fr); aspect-ratio: 1; border-radius: 6px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,.15); user-select: none; }
-.sq { position: relative; display: flex; align-items: center; justify-content: center; font-size: min(9vw, 46px); line-height: 1; }
+.board { display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); aspect-ratio: 1; border-radius: 6px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,.15); user-select: none; }
+.sq { position: relative; min-width: 0; min-height: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: min(9vw, 46px); line-height: 1; }
 .sq.l { background: var(--light); } .sq.d { background: var(--dark); }
 .sq.hl::after { content: ""; position: absolute; inset: 0; background: var(--hl); }
 .sq.ghost .pc { opacity: .35; }

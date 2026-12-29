@@ -76,8 +76,10 @@
       it mates every time. Leela plays its network's single favourite move (no search), and the defending king plays perfectly
       according to the tablebase. The positions are the first 40 that met those rules; none were picked for drama.</p>
     <p>The <strong>random push</strong> button is the control: a random direction with exactly the same size on every square.
-      If a random push breaks Leela just as badly, the dial isn't doing anything special. At small and medium strength it doesn't.
-      At the top of the dial, random pushes start to do damage too, because you are simply shoving the network far off its usual inputs.</p>
+      Up to &times;1.5 a random push does nothing (Leela still mates in 40, 40 and 39 of 40 games), while the real push already has
+      Leela shuffling into draws in 20 to 31 of them. From &times;2 up, random pushes also make Leela shuffle, so some of the
+      doom is just a confused network. Giving the rook away is the part that belongs to the direction: at &times;4 the real push
+      hands over the rook in 39 of 40 games, a random push of the same size in 5.</p>
     <h3>Caveats</h3>
     <ul>
       <li>One endgame (KR v K), one network (T82, 768x15x24h), one layer. This is a party trick built on a real result, not a general theory of how Leela thinks.</li>

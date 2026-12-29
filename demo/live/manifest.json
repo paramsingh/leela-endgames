@@ -1,0 +1,164 @@
+{
+ "model": "lc0 768x15x24h-t82-swa-7464000, fp16, steer input added at encoder9/ln2",
+ "precision": "fp16",
+ "parts": [
+  {
+   "file": "model.onnx.part00",
+   "bytes": 47185920
+  },
+  {
+   "file": "model.onnx.part01",
+   "bytes": 47185920
+  },
+  {
+   "file": "model.onnx.part02",
+   "bytes": 47185920
+  },
+  {
+   "file": "model.onnx.part03",
+   "bytes": 47185920
+  },
+  {
+   "file": "model.onnx.part04",
+   "bytes": 698759
+  }
+ ],
+ "total_bytes": 189442439,
+ "sha256": "bba532c1ad86b7d128f8de9a0ca24f1d648035dc6bd7d36037d429e02907a76a",
+ "opset": [
+  {
+   "domain": "ai.onnx",
+   "version": 17
+  }
+ ],
+ "op_types": [
+  "Add",
+  "Cast",
+  "Concat",
+  "Expand",
+  "Gather",
+  "LayerNormalization",
+  "MatMul",
+  "Mul",
+  "Relu",
+  "Reshape",
+  "Shape",
+  "Sigmoid",
+  "Slice",
+  "Softmax",
+  "Softplus",
+  "Split",
+  "Tanh",
+  "Transpose"
+ ],
+ "inputs": [
+  {
+   "name": "/input/planes",
+   "dtype": "float",
+   "shape": [
+    "batch",
+    112,
+    8,
+    8
+   ]
+  },
+  {
+   "name": "steer",
+   "dtype": "float",
+   "shape": [
+    64,
+    768
+   ]
+  }
+ ],
+ "outputs": [
+  {
+   "name": "/output/policy",
+   "dtype": "float",
+   "shape": [
+    "batch",
+    1858
+   ]
+  },
+  {
+   "name": "/output/wdl",
+   "dtype": "float",
+   "shape": [
+    "batch",
+    3
+   ]
+  }
+ ],
+ "steer": "added to the residual stream after encoder 9 (encoder9/ln2) on every square; pass alpha x a row of dirs.bin (float32 [2, 64, 768]: row 0 = mu_loss - mu_win, row 1 = matched random, seed 0); zeros = unsteered. Squares in the side-to-move frame, token = square index a1=0..h8=63 after the flip.",
+ "outputs_meaning": {
+  "/output/wdl": "probabilities [win, draw, loss] for the side to move",
+  "/output/policy": "1858 logits; see policy_map.json; softmax over legal moves only"
+ },
+ "input_encoding": "planes [N,112,8,8] float32, lc0 INPUT_CLASSICAL_112_PLANE with no history (see src/net.py encode): board seen from the side to move (if Black is to move, flip ranks: square s -> s ^ 56, and 'our' = Black). Plane [p, rank, file]. Planes 0-5 our P N B R Q K, 6-11 their P N B R Q K, 12 repetition (0); this block of 13 is copied into all 8 history slots (planes 0-103). 104 our O-O-O right, 105 our O-O, 106 their O-O-O, 107 their O-O (all ones if the right exists). 108 all ones if Black to move. 109 halfmove clock (raw count). 110 zeros. 111 all ones. En passant positions are not supported.",
+ "check": {
+  "vs_pytorch": {
+   "fp32": {
+    "bytes": 378670617,
+    "ms_per_position_batch1_4threads": 34.05746117000007,
+    "a0": {
+     "move_match": 1.0,
+     "max_wdl_diff": 2.682209014892578e-06
+    },
+    "a2": {
+     "move_match": 0.9995,
+     "max_wdl_diff": 2.4959444999694824e-07
+    },
+    "a4": {
+     "move_match": 1.0,
+     "max_wdl_diff": 4.947185516357422e-06
+    }
+   },
+   "fp16": {
+    "bytes": 189442439,
+    "ms_per_position_batch1_4threads": 35.31137978000004,
+    "a0": {
+     "move_match": 0.9975,
+     "max_wdl_diff": 0.004385232925415039
+    },
+    "a2": {
+     "move_match": 0.9975,
+     "max_wdl_diff": 0.0002218484878540039
+    },
+    "a4": {
+     "move_match": 0.9945,
+     "max_wdl_diff": 0.012989282608032227
+    }
+   },
+   "int8": {
+    "bytes": 96480037,
+    "ms_per_position_batch1_4threads": 15.075544800000102,
+    "a0": {
+     "move_match": 0.7505,
+     "max_wdl_diff": 0.5370935201644897
+    },
+    "a2": {
+     "move_match": 0.694,
+     "max_wdl_diff": 0.047515869140625
+    },
+    "a4": {
+     "move_match": 0.413,
+     "max_wdl_diff": 0.9349300861358643
+    }
+   }
+  },
+  "picked": "fp16",
+  "replay_40_demo_alpha4": {
+   "repetition": 1,
+   "rook lost": 39
+  },
+  "replay_same_outcome_as_games_json": 40,
+  "onnxruntime_web": {
+   "version": "1.31.1",
+   "backend": "wasm, node 22, 1 thread",
+   "load_ms": 1159,
+   "ms_per_position": 370,
+   "vs_python_ort_same_model": "first demo position: max |wdl| diff 2.5e-9 at alpha 0, 1.6e-5 at alpha 4; policy argmax identical",
+   "script": "src/check_live_wasm.mjs"
+  }
+ }
+}

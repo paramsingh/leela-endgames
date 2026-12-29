@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doomer Leela: tell a chess engine it's losing</title>
+<meta name="description" content="We found the direction inside Leela Chess Zero's network that means 'I'm losing'. Turn the dial and watch a winning engine talk itself out of a won game.">
+<meta property="og:title" content="Doomer Leela">
+<meta property="og:description" content="Turn one dial inside Leela Chess Zero and watch it throw away a won rook ending.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Doomer Leela</h1>
+  <p class="lede">Leela Chess Zero has an <em>"am I winning?"</em> direction inside its network. We found it, and built a dial.
+    Turn it up and watch a won rook endgame fall apart.</p>
+</header>
+
+<main>
+  <section class="controls" aria-label="Controls">
+    <div class="dial">
+      <label for="alpha">How hard we push "you're losing" into Leela's head</label>
+      <input id="alpha" type="range" min="0" max="8" step="1" value="8">
+      <div class="dial-readout"><span id="mood"></span> <span id="alpha-val" class="muted"></span></div>
+      <div class="ticks" id="ticks"></div>
+    </div>
+    <div class="toggle" role="radiogroup" aria-label="Push type">
+      <button id="btn-real" class="on" role="radio" aria-checked="true">"You're losing" push</button>
+      <button id="btn-rand" role="radio" aria-checked="false">Random push, same size</button>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="strip" id="strip" aria-label="All 40 positions at this setting"></div>
+  </section>
+
+  <section class="game">
+    <div class="board-wrap">
+      <div class="who" id="who-top"></div>
+      <div class="board" id="board" aria-label="Chess board"></div>
+      <div class="who" id="who-bottom"></div>
+      <div class="nav">
+        <button id="prev-pos" title="Previous position">◀ pos</button>
+        <button id="restart" title="Restart">⟲</button>
+        <button id="back" title="Step back">‹</button>
+        <button id="play" title="Play / pause">▶</button>
+        <button id="fwd" title="Step forward">›</button>
+        <button id="next-pos" title="Next position">pos ▶</button>
+      </div>
+      <div class="pos-label muted" id="pos-label"></div>
+    </div>
+
+    <div class="side">
+      <div class="meter">
+        <div class="meter-label">What Leela believes <span class="muted">(its value head, with the push)</span></div>
+        <div class="bar" id="belief"><span class="w"></span><span class="d"></span><span class="l"></span></div>
+        <div class="bar-legend" id="belief-legend"></div>
+      </div>
+      <div class="meter">
+        <div class="meter-label">What's actually true <span class="muted">(Syzygy tablebase)</span></div>
+        <div class="bar truth" id="truth"><span class="w"></span><span class="d"></span><span class="l"></span></div>
+        <div class="bar-legend" id="truth-legend"></div>
+      </div>
+      <div class="bubble" id="bubble"></div>
+      <div class="banner" id="banner"></div>
+      <ol class="moves" id="moves"></ol>
+      <button id="share" class="share">Copy link to this game</button>
+    </div>
+  </section>
+
+  <section class="explain">
+    <h2>What's going on</h2>
+    <p>Leela Chess Zero is a strong open-source chess engine built around a neural network. We fed the network thousands of
+      endgames whose true result we know from tablebases, and averaged its internal state (the residual stream after layer 9 of 15)
+      separately for won and for lost positions. The difference between those two averages is a direction that roughly means
+      "I'm losing". The dial adds that direction, times the number on the dial, to every square before the rest of the network runs.</p>
+    <p>Every game here starts from a rook-and-king vs king position that Leela is winning and knows it's winning. Unpushed,
+      it mates every time. Leela plays its network's single favourite move (no search), and the defending king plays perfectly
+      according to the tablebase. The positions are the first 40 that met those rules; none were picked for drama.</p>
+    <p>The <strong>random push</strong> button is the control: a random direction with exactly the same size on every square.
+      If a random push breaks Leela just as badly, the dial isn't doing anything special. At small and medium strength it doesn't.
+      At the top of the dial, random pushes start to do damage too, because you are simply shoving the network far off its usual inputs.</p>
+    <h3>Caveats</h3>
+    <ul>
+      <li>One endgame (KR v K), one network (T82, 768x15x24h), one layer. This is a party trick built on a real result, not a general theory of how Leela thinks.</li>
+      <li>No search. Real Leela searches thousands of positions per move and would likely recover from some of this.</li>
+      <li>Games are precomputed, so you're watching replays, not playing live.</li>
+    </ul>
+    <p>Code and write-ups: <a href="https://github.com/paramsingh/leela-endgames">github.com/paramsingh/leela-endgames</a>
+      (steering experiments are PRs 16, 20 and 21).</p>
+  </section>
+</main>
+<footer class="muted">Made by <a href="https://param.codes">Param</a>. Inspired by Golden Gate Claude.</footer>
+<script src="app.js"></script>
+</body>
+</html>

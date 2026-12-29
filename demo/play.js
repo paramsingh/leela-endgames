@@ -66,22 +66,29 @@ function randomQueenFen() {
   for (;;) {
     const sq = [...Array(64).keys()].sort(() => Math.random() - 0.5).slice(0, 3);
     const strong = Math.random() < 0.5 ? "w" : "b";
+    const k1 = sq[0], k2 = sq[2];
+    if (Math.abs((k1 % 8) - (k2 % 8)) <= 1 && Math.abs((k1 >> 3) - (k2 >> 3)) <= 1) continue;
+    const cell = {};
+    const up = (c) => (strong === "w" ? c.toUpperCase() : c);
+    const down = (c) => (strong === "w" ? c : c.toUpperCase());
+    cell[sq[0]] = up("k"); cell[sq[1]] = up("q"); cell[sq[2]] = down("k");
+    const rows = [];
+    for (let r = 7; r >= 0; r--) {
+      let row = "", gap = 0;
+      for (let f = 0; f < 8; f++) {
+        const p = cell[r * 8 + f];
+        if (p) { if (gap) row += gap; gap = 0; row += p; } else gap++;
+      }
+      rows.push(row + (gap || ""));
+    }
+    const place = rows.join("/");
     const weak = strong === "w" ? "b" : "w";
-    const c = new Chess("8/8/8/8/8/8/8/8 w - - 0 1");
-    const name = (i) => "abcdefgh"[i % 8] + (Math.floor(i / 8) + 1);
-    c.put({ type: "k", color: strong }, name(sq[0]));
-    c.put({ type: "q", color: strong }, name(sq[1]));
-    c.put({ type: "k", color: weak }, name(sq[2]));
-    const fen = c.fen().replace(/ [wb] /, ` ${strong} `);
     try {
-      const t = new Chess(fen);
-      // the side not to move must not be in check, and kings not adjacent
-      const k1 = sq[0], k2 = sq[2];
-      if (Math.abs((k1 % 8) - (k2 % 8)) <= 1 && Math.abs((k1 >> 3) - (k2 >> 3)) <= 1) continue;
-      if (t.isGameOver()) continue;
-      const other = new Chess(fen.replace(` ${strong} `, ` ${weak} `), { skipValidation: true });
-      if (other.inCheck()) continue;
-      return fen;
+      // the defending king must not already be in check (it isn't its move)
+      if (new Chess(`${place} ${weak} - - 0 1`, { skipValidation: true }).inCheck()) continue;
+      const c = new Chess(`${place} ${strong} - - 0 1`);
+      if (c.isGameOver()) continue;
+      return c.fen();
     } catch { /* illegal, try again */ }
   }
 }

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Play Doomer Leela</title>
+<meta name="description" content="Play against Leela Chess Zero while turning a dial that convinces it it's losing.">
+<meta property="og:title" content="Play Doomer Leela">
+<meta property="og:description" content="Turn one dial inside Leela Chess Zero's network and play it from any position.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <nav class="tabs"><a class="on" href="play.html">Play</a><a href="index.html">Watch replays</a></nav>
+  <h1>Doomer Leela</h1>
+  <p class="lede">Play Leela Chess Zero from any position while a dial pushes an <em>"I'm losing"</em> direction into its network.
+    Everything runs in your browser.</p>
+</header>
+
+<main>
+  <section class="controls">
+    <div class="dial">
+      <label for="alpha">How hard we push "you're losing" into Leela's head</label>
+      <input id="alpha" type="range" min="0" max="12" step="1" value="8">
+      <div class="dial-readout"><span id="mood"></span> <span id="alpha-val" class="muted"></span></div>
+      <div class="ticks" id="ticks"></div>
+    </div>
+    <div class="toggle" role="radiogroup" aria-label="Push type">
+      <button id="btn-real" class="on">"You're losing" push</button>
+      <button id="btn-rand">Random push, same size</button>
+    </div>
+    <div class="setup">
+      <label>Start from
+        <select id="preset">
+          <option value="rook">Won rook ending (Leela has the rook)</option>
+          <option value="queen">Won queen ending (Leela has the queen)</option>
+          <option value="start">The normal starting position</option>
+          <option value="fen">A position I paste (FEN)</option>
+        </select>
+      </label>
+      <label id="side-wrap">You play
+        <select id="side"><option value="b">Black</option><option value="w">White</option></select>
+      </label>
+      <input id="fen" class="fen" placeholder="Paste a FEN" hidden>
+      <button id="new">New game</button>
+    </div>
+  </section>
+
+  <section class="game">
+    <div class="board-wrap">
+      <div class="who" id="who-top"></div>
+      <div class="board" id="board" aria-label="Chess board"></div>
+      <div class="who" id="who-bottom"></div>
+      <div class="nav">
+        <button id="undo">Take back</button>
+        <button id="flip">Flip board</button>
+        <button id="share" class="share">Copy link to this game</button>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="loading" id="loading"><div class="meter-label" id="load-text">Loading Leela…</div>
+        <div class="bar"><span class="w" id="load-bar" style="width:0%"></span></div></div>
+      <div class="meter">
+        <div class="meter-label">What Leela believes <span class="muted">(its own view, with the push)</span></div>
+        <div class="bar" id="belief"><span class="w"></span><span class="d"></span><span class="l"></span></div>
+        <div class="bar-legend" id="belief-legend"></div>
+      </div>
+      <div class="meter">
+        <div class="meter-label">What's actually true <span class="muted">(tablebase, 7 pieces or fewer)</span></div>
+        <div class="bar truth" id="truth"><span class="w"></span><span class="d"></span><span class="l"></span></div>
+        <div class="bar-legend" id="truth-legend"></div>
+      </div>
+      <div class="bubble" id="bubble"></div>
+      <div class="banner" id="banner"></div>
+      <ol class="moves" id="moves"></ol>
+    </div>
+  </section>
+
+  <section class="explain">
+    <h2>How this works</h2>
+    <p>This is Leela's real network (T82, 768x15x24h) running in your browser. Before layer 10 of 15 runs, the dial adds
+      <em>dial × (average state on lost positions − average state on won positions)</em> to every square. Leela then plays the
+      single move its network likes best, with no search. Your moves are yours.</p>
+    <p>The direction was measured on endgames and tested on won rook endings, where × 4 makes Leela give its rook away in
+      9 games out of 10 and a random push of the same size does that about once in 10. Anywhere else, including the opening,
+      nobody has checked what it does. That's half the fun, but treat what you see as a toy, not a finding.
+      The <a href="index.html">replays</a> show the tested results.</p>
+    <p>Code: <a href="https://github.com/paramsingh/leela-endgames">github.com/paramsingh/leela-endgames</a>.</p>
+  </section>
+</main>
+<footer class="muted">Made by <a href="https://param.codes">Param</a>. Inspired by Golden Gate Claude.
+  Uses <a href="https://lczero.org">Leela Chess Zero</a>, chess.js, ONNX Runtime and the
+  <a href="https://tablebase.lichess.ovh">Lichess tablebase</a>.</footer>
+<script type="module" src="play.js"></script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 import { Chess } from "./vendor/chess.js";
 import * as ort from "./vendor/ort.wasm.bundle.min.mjs";
-import { Leela } from "./leela.mjs";
+import { Leela } from "./leela.mjs?v=4";
 
 const $ = (id) => document.getElementById(id);
 const ALPHAS = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6];
